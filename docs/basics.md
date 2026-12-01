@@ -67,7 +67,7 @@ The JSaPar library contains some convenient implementations of the `java.util.fu
 |`org.jsapar.parse.DocumentBuilderLineConsumer`|For smaller files you may want to handle all the lines after the parsing is complete. In that case you may choose to use this implementation. This consumer acts as an [aggregator](http://www.enterpriseintegrationpatterns.com/patterns/messaging/Aggregator.html) and builds a `org.jsapar.model.Document` object containing all the parsed lines that you can iterate afterwards.|
 |`org.jsapar.parse.ByLineTypeLineConsumer`|Allows you to register different line consumers for different line types. Use `MulticastConsumer` if you want to have multiple consumers for each line type.|
 |`org.jsapar.parse.MulticastConsumer`|If you need to handle the lines in multiple consumer implementations, this implementation provides a way to register multiple consumers which are called one by one for each line.|
-|`org.jsapar.parse.BatchingConsumer`|Collects lines, or any other items such as beans, into batches of a size given in the constructor and passes each batch on as a `List` to a downstream consumer, for instance to insert lines into a database in batches. Call `flush()` or `close()`, or use try-with-resources, when parsing is done so that the last batch, which may not be full, is passed on too.|
+|`org.jsapar.parse.BatchingConsumer`|Collects lines, or any other items such as beans, into batches of a size given in the constructor and passes each batch on as a `List` to a downstream consumer, for instance to insert lines into a database in batches. Call `flush()` or `close()`, or use try-with-resources, when parsing is done so that the last batch, which may not be full, is passed on too. See [handling lines in batches](#handling-lines-in-batches).|
 |`org.jsapar.concurrent.ConcurrentConsumer`|This implementation separates the parsing thread from the consuming thread. It makes it possible for you to register a consumer that is called from a separate consumer thread.|
 |`org.jsapar.concurrent.ParallelConsumer`|Calls a downstream consumer from several threads in parallel, using an executor and a maximum number of parallel calls given in the constructor. See [handling lines in parallel](#handling-lines-in-parallel).|
 
@@ -89,6 +89,19 @@ when parsing is done or use try-with-resources:
     }
 ...    
 ```
+A try-with-resources statement calls `close()` also when parsing fails with an exception, so the lines parsed before 
+the failure are passed on in a last batch. If you would rather drop the last batch when parsing fails, do not use 
+try-with-resources for the `BatchingConsumer` but call `flush()` after the parsing instead:
+```java
+...
+    BatchingConsumer<Line> batcher = new BatchingConsumer<>(1000, lines -> repository.insertAll(lines));
+    parser.parseForEach(fileReader, batcher);
+    batcher.flush(); // Not reached if parsing fails.
+...    
+```
+Either way, the batches that were full before the failure have already been passed on. If all or none of the lines 
+should be stored, let the downstream consumer take part in a transaction that is rolled back when parsing fails.
+
 Each batch is a new list, so the downstream consumer may keep it or pass it on to another thread. The 
 `BatchingConsumer` is generic, so it can batch any type of items, for instance beans from the 
 [Text2BeanConverter](#converting-text-to-java-beans).
@@ -113,7 +126,9 @@ Parsing a single line is usually much faster than handling it, so it is often be
 ```
 The `close()` method waits until all items are handled. Resources in a try-with-resources statement are closed in 
 reverse order, so the last batch is passed on before the `ParallelConsumer` waits for all tasks, and all tasks are 
-done before the executor is closed. The executor is not shut down by the `ParallelConsumer`.
+done before the executor is closed. The executor is not shut down by the `ParallelConsumer`. This also happens when 
+parsing fails with an exception: the last batch is passed on and the exception is thrown only after all tasks are done. 
+See [handling lines in batches](#handling-lines-in-batches) for how to drop the last batch instead.
 
 Things to consider:
 * The downstream consumer is called from several threads at the same time, so it must be thread safe.

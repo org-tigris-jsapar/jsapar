@@ -70,7 +70,9 @@ public final class BatchingConsumer<T> implements Consumer<T>, AutoCloseable {
     }
 
     /**
-     * Same as {@link #flush()}.
+     * Same as {@link #flush()}. Note that a try-with-resources statement calls this method also when its block
+     * ends with an exception, so the items added before the exception are passed on. If they should be dropped when an
+     * exception is thrown, do not use try-with-resources but call {@link #flush()} after the last item instead.
      */
     @Override
     public void close() {
