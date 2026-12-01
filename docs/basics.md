@@ -69,6 +69,7 @@ The JSaPar library contains some convenient implementations of the `java.util.fu
 |`org.jsapar.parse.MulticastConsumer`|If you need to handle the lines in multiple consumer implementations, this implementation provides a way to register multiple consumers which are called one by one for each line.|
 |`org.jsapar.parse.BatchingConsumer`|Collects lines, or any other items such as beans, into batches of a size given in the constructor and passes each batch on as a `List` to a downstream consumer, for instance to insert lines into a database in batches. Call `flush()` or `close()`, or use try-with-resources, when parsing is done so that the last batch, which may not be full, is passed on too.|
 |`org.jsapar.concurrent.ConcurrentConsumer`|This implementation separates the parsing thread from the consuming thread. It makes it possible for you to register a consumer that is called from a separate consumer thread.|
+|`org.jsapar.concurrent.ParallelConsumer`|Calls a downstream consumer from several threads in parallel, using an executor and a maximum number of parallel calls given in the constructor. See [handling lines in parallel](#handling-lines-in-parallel).|
 
 These implementations only demonstrates what can be done in a `java.util.function.Consumer` implementation. Feel free to create
 your own implementation for instance if you need to feed the result to a database or any other scenario.
@@ -91,6 +92,34 @@ when parsing is done or use try-with-resources:
 Each batch is a new list, so the downstream consumer may keep it or pass it on to another thread. The 
 `BatchingConsumer` is generic, so it can batch any type of items, for instance beans from the 
 [Text2BeanConverter](#converting-text-to-java-beans).
+### Handling lines in parallel
+Since version 2.5, the `org.jsapar.concurrent.ParallelConsumer` passes each item on to a downstream consumer in a 
+separate task run by an executor, so that slow work, such as storing in a database or calling a remote service, is 
+done in parallel while parsing continues. The maximum number of items handled at the same time is given in the 
+constructor. When that many items are being handled, the parsing thread waits until one of them is done, so neither 
+the number of threads nor the memory used grows with the size of the input.
+
+Parsing a single line is usually much faster than handling it, so it is often best to combine it with the 
+`BatchingConsumer` and handle batches of lines in parallel:
+```java
+...
+    TextParser parser = new TextParser(schema);
+    try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+         ParallelConsumer<List<Line>> parallel = new ParallelConsumer<>(4, executor, repository::insertAll);
+         BatchingConsumer<Line> batcher = new BatchingConsumer<>(1000, parallel)) {
+        parser.parseForEach(fileReader, batcher);
+    }
+...    
+```
+The `close()` method waits until all items are handled. Resources in a try-with-resources statement are closed in 
+reverse order, so the last batch is passed on before the `ParallelConsumer` waits for all tasks, and all tasks are 
+done before the executor is closed. The executor is not shut down by the `ParallelConsumer`.
+
+Things to consider:
+* The downstream consumer is called from several threads at the same time, so it must be thread safe.
+* The items are not necessarily handled in the order they were parsed.
+* If the downstream consumer throws an exception, no more items are passed on to it and the next call to the 
+  `ParallelConsumer` throws a `JSaParException` with the original exception as cause, which stops the parsing.
 ## Parsing into stream
 The consequence of using the `parseForEach()` method that we saw in previous section is that the whole input source (file) 
 will be scanned whether you need it or not. In cases when you only need to find a defined number of lines or search

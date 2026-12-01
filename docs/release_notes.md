@@ -76,6 +76,10 @@ title: Release notes
 27. Added `org.jsapar.parse.BatchingConsumer<T>` that collects items, for instance parsed lines or beans, into batches
     of a given size and passes each batch on as a `List<T>` to a downstream consumer, for instance to insert lines into
     a database in batches. See [handling lines in batches](basics#handling-lines-in-batches).
+28. Added `org.jsapar.concurrent.ParallelConsumer<T>` that calls a downstream consumer from several threads in
+    parallel, using a given executor and a given maximum number of parallel calls. Combined with the
+    `BatchingConsumer`, batches of lines can be handled in parallel while parsing continues. See
+    [handling lines in parallel](basics#handling-lines-in-parallel).
 
 ## 2.4
 1. Built with and for Java 17. Support for Java 11 and below is dropped.
