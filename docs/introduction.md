@@ -26,7 +26,7 @@ If you also use maven, all you need to do is to add dependency JSaPar into your 
 <dependency>
     <groupId>org.tigris.jsapar</groupId>
     <artifactId>jsapar</artifactId>
-    <version>2.4.0</version>
+    <version>2.5.0</version>
 </dependency>
 ```
 On the [maven central page for each version](https://central.sonatype.com/artifact/org.tigris.jsapar/jsapar) you will find instructions of how to add dependency in all the most common build tools and if you

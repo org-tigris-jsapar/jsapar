@@ -472,7 +472,7 @@ This means that you can run the converter without any coding at all.
 
 If you run it without any arguments you will get a help text with further instructions:
 ```bash
-$ java -jar jsapar-2.4.0.jar 
+$ java -jar jsapar-2.5.0.jar 
 IllegalArgumentException: Too few arguments
 
 Usage:

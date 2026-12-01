@@ -25,6 +25,20 @@ easier to maintain and increases flexibility.
 * [Javadocs API documentation](https://javadoc.io/doc/org.tigris.jsapar/jsapar)
 * [Examples](https://github.com/org-tigris-jsapar/jsapar-examples)
 
+## Installation
+JSaPar requires Java 21 or later and has no runtime dependencies. Add it to your Maven project:
+```xml
+<dependency>
+    <groupId>org.tigris.jsapar</groupId>
+    <artifactId>jsapar</artifactId>
+    <version>2.5.0</version>
+</dependency>
+```
+or with Gradle:
+```groovy
+implementation 'org.tigris.jsapar:jsapar:2.5.0'
+```
+
 ## Mission
 The goal of this project is a java library that removes the burden of parsing and composing flat files and CSV files from the developer.
 

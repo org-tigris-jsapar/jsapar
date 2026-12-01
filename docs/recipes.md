@@ -16,12 +16,12 @@ Maven:
 <dependency>
     <groupId>org.tigris.jsapar</groupId>
     <artifactId>jsapar</artifactId>
-    <version>2.4.0</version>
+    <version>2.5.0</version>
 </dependency>
 ```
 Gradle:
 ```groovy
-implementation 'org.tigris.jsapar:jsapar:2.4.0'
+implementation 'org.tigris.jsapar:jsapar:2.5.0'
 ```
 If your project uses Java modules, also add this to your `module-info.java`:
 ```java
