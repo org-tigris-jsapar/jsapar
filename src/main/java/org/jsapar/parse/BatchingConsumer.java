@@ -57,6 +57,9 @@ public final class BatchingConsumer<T> implements Consumer<T>, AutoCloseable {
     /**
      * Passes the current batch on to the downstream consumer, even if it is not full. Nothing is passed on if the
      * current batch is empty. Must be called when there are no more items to add.
+     * <p>
+     * If the downstream consumer throws an exception, the batch is discarded, so it is not passed on again by a
+     * later call to this method or to {@link #close()}.
      */
     public void flush() {
         if (batch.isEmpty())

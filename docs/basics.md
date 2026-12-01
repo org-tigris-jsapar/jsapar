@@ -119,7 +119,12 @@ Things to consider:
 * The downstream consumer is called from several threads at the same time, so it must be thread safe.
 * The items are not necessarily handled in the order they were parsed.
 * If the downstream consumer throws an exception, no more items are passed on to it and the next call to the 
-  `ParallelConsumer` throws a `JSaParException` with the original exception as cause, which stops the parsing.
+  `ParallelConsumer` throws a `JSaParException` with the original exception as cause, which stops the parsing. 
+  Items that are already being handled at that time are completed, while items that were added but not yet started 
+  are skipped.
+* The executor must either run every task it accepts or reject it with a `RejectedExecutionException`. If it silently 
+  discards a task, for instance a `ThreadPoolExecutor` with a `DiscardPolicy` or an executor that is shut down with 
+  `shutdownNow()` while tasks are queued, `close()` waits forever.
 ## Parsing into stream
 The consequence of using the `parseForEach()` method that we saw in previous section is that the whole input source (file) 
 will be scanned whether you need it or not. In cases when you only need to find a defined number of lines or search

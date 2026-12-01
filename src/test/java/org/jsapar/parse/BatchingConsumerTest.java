@@ -85,6 +85,18 @@ class BatchingConsumerTest {
     }
 
     @Test
+    void batchIsDiscardedWhenDownstreamFails() {
+        BatchingConsumer<String> batcher = new BatchingConsumer<>(2, b -> {
+            batches.add(b);
+            throw new IllegalStateException("Failed");
+        });
+        batcher.accept("a");
+        assertThrows(IllegalStateException.class, () -> batcher.accept("b"));
+        batcher.close(); // Nothing left to pass on.
+        assertEquals(List.of(List.of("a", "b")), batches);
+    }
+
+    @Test
     void invalidArguments() {
         assertThrows(IllegalArgumentException.class, () -> new BatchingConsumer<String>(0, batches::add));
         assertThrows(IllegalArgumentException.class, () -> new BatchingConsumer<String>(-1, batches::add));

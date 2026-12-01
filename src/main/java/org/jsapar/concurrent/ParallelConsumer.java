@@ -52,7 +52,11 @@ public final class ParallelConsumer<T> implements Consumer<T>, AutoCloseable {
      * @param maxParallel The maximum number of items that are handled at the same time. Must be at least 1. The
      *                    actual number may be lower if the executor has fewer threads.
      * @param executor    The executor that runs the tasks that call the downstream consumer. It is not shut down by
-     *                    this class.
+     *                    this class. It must either run every task that it accepts or throw a
+     *                    {@link RejectedExecutionException}. A task that is silently discarded, for instance by a
+     *                    {@link java.util.concurrent.ThreadPoolExecutor.DiscardPolicy} or by calling
+     *                    {@link java.util.concurrent.ExecutorService#shutdownNow()} while tasks are queued, is never
+     *                    counted as done, so {@link #close()} blocks forever.
      * @param downstream  The consumer that is called for each item. Must be thread safe.
      * @throws IllegalArgumentException If maxParallel is less than 1.
      */
