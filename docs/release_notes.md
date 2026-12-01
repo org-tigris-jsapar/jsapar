@@ -74,7 +74,8 @@ title: Release notes
 26. Fixed: `Text2BeanConverter.stream()` did not use the error consumer of the converter for errors while creating 
     beans, so such errors were always thrown as exceptions.
 27. Added `org.jsapar.parse.BatchingConsumer<T>` that collects items, for instance parsed lines or beans, into batches
-    of a given size and passes each batch on as a `List<T>` to a downstream consumer. See [consumer gets called for each line](basics#consumer-gets-called-for-each-line).
+    of a given size and passes each batch on as a `List<T>` to a downstream consumer, for instance to insert lines into
+    a database in batches. See [handling lines in batches](basics#handling-lines-in-batches).
 
 ## 2.4
 1. Built with and for Java 17. Support for Java 11 and below is dropped.

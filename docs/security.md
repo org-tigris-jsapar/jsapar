@@ -39,8 +39,9 @@ results in an error instead of the library trying to read it into memory. This a
 without matching end quote in CSV input. If you need to raise the limit with 
 `TextParseConfig.setMaxLineLength()`, do not set it higher than you need.
 * **Do not collect all lines in memory.** A `Document`, the `DocumentBuilderLineConsumer` and the `CollectingConsumer` 
-store everything that is parsed. Handle each line when it is parsed instead, or limit the number of lines with 
-`stream(reader).limit(n)`, if the size of the input is not under your control.
+store everything that is parsed. Handle each line when it is parsed instead, handle the lines in batches of limited 
+size with the `BatchingConsumer`, or limit the number of lines with `stream(reader).limit(n)`, if the size of the 
+input is not under your control.
 * **Limit the number of collected errors.** If you [collect errors](basics#format-errors) instead of failing at the first one, an 
 input where every line is wrong produces as many errors as there are lines. Use the 
 `ThresholdCollectingErrorConsumer` which aborts the parsing with an exception when there are too many errors:

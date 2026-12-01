@@ -72,6 +72,25 @@ The JSaPar library contains some convenient implementations of the `java.util.fu
 
 These implementations only demonstrates what can be done in a `java.util.function.Consumer` implementation. Feel free to create
 your own implementation for instance if you need to feed the result to a database or any other scenario.
+### Handling lines in batches
+Since version 2.5, the `org.jsapar.parse.BatchingConsumer` collects lines into batches and passes each batch on as a 
+`List` to a downstream consumer once it contains the number of lines given in the constructor. This is useful for 
+instance when inserting lines into a database, where one insert of many rows is much faster than many inserts of one 
+row, while the memory used is limited by the batch size no matter how large the input is.
+
+The last batch is usually not full. It is passed on when `flush()` or `close()` is called, so either call one of them 
+when parsing is done or use try-with-resources:
+```java
+...
+    TextParser parser = new TextParser(schema);
+    try (BatchingConsumer<Line> batcher = new BatchingConsumer<>(1000, lines -> repository.insertAll(lines))) {
+        parser.parseForEach(fileReader, batcher);
+    }
+...    
+```
+Each batch is a new list, so the downstream consumer may keep it or pass it on to another thread. The 
+`BatchingConsumer` is generic, so it can batch any type of items, for instance beans from the 
+[Text2BeanConverter](#converting-text-to-java-beans).
 ## Parsing into stream
 The consequence of using the `parseForEach()` method that we saw in previous section is that the whole input source (file) 
 will be scanned whether you need it or not. In cases when you only need to find a defined number of lines or search
@@ -223,6 +242,15 @@ of the `java.util.function.BiConsumer<T, Line>` or `java.util.function.Consumer<
 
 You may use the implementation: `org.jsapar.parse.CollectingConsumer` that saves all beans that was 
 created in an internal list to be retrieved later. Not to be used for large data sets since it will store all beans in memory.   
+For large data sets you may instead use the `org.jsapar.parse.BatchingConsumer` to handle the beans in 
+[batches](#handling-lines-in-batches) of limited size:
+```java
+...
+    try (BatchingConsumer<Employee> batcher = new BatchingConsumer<>(1000, employees -> repository.saveAll(employees))) {
+        converter.convertForEach(reader, batcher);
+    }
+...    
+```
 
 ### Example
 *You can find a version of [this example in the jsapar-examples project](https://github.com/org-tigris-jsapar/jsapar-examples/tree/master/src/main/java/org/jsapar/examples/basics/b2)*
