@@ -6,22 +6,26 @@
 		========
 		mvn clean deploy
 
+		Snapshots are published to https://central.sonatype.com/repository/maven-snapshots/ and require snapshots to be
+		enabled for the namespace in the Central Portal.
+
 		RELEASE
 		=======
-		https://docs.sonatype.org/display/Repository/Sonatype+OSS+Maven+Repository+Usage+Guide
+		https://central.sonatype.org/publish/publish-portal-maven/
 
 		Publish your public gpg key:
-		https://central.sonatype.org/pages/working-with-pgp-signatures.html
+		https://central.sonatype.org/publish/requirements/gpg/
 
 		mvn release:prepare release:perform
 
-		No longer necessary to close staging bundle at  https://oss.sonatype.org/. This is now handled automatically.
+		The deployment is published automatically when it has been validated by the Central Portal.
 
-		In order to deploy artifacts you will need to configure login to sonatype ossrh in settings.xml:
+		In order to deploy artifacts you will need to configure a user token, generated at
+		https://central.sonatype.com/account, in settings.xml:
 			<server>
-			  <id>ossrh</id>
-			  <username>user</username>
-			  <password>*****</password>
+			  <id>central</id>
+			  <username>token username</username>
+			  <password>token password</password>
 			</server>
 	 -->
 	<modelVersion>4.0.0</modelVersion>
@@ -68,29 +72,19 @@
 		</dependency>
 	</dependencies>
 
-	<distributionManagement>
-		<snapshotRepository>
-			<id>ossrh</id>
-			<url>https://oss.sonatype.org/content/repositories/snapshots</url>
-		</snapshotRepository>
-		<repository>
-			<id>ossrh</id>
-			<url>https://oss.sonatype.org/service/local/staging/deploy/maven2/</url>
-		</repository>
-	</distributionManagement>
-
 	<build>
 
 		<plugins>
 			<plugin>
-				<groupId>org.sonatype.plugins</groupId>
-				<artifactId>nexus-staging-maven-plugin</artifactId>
-				<version>1.6.13</version>
+				<!-- Publishes to Maven Central through the Central Portal, https://central.sonatype.com -->
+				<groupId>org.sonatype.central</groupId>
+				<artifactId>central-publishing-maven-plugin</artifactId>
+				<version>0.12.0</version>
 				<extensions>true</extensions>
 				<configuration>
-					<serverId>ossrh</serverId>
-					<nexusUrl>https://oss.sonatype.org/</nexusUrl>
-					<autoReleaseAfterClose>true</autoReleaseAfterClose>
+					<publishingServerId>central</publishingServerId>
+					<autoPublish>true</autoPublish>
+					<waitUntil>published</waitUntil>
 				</configuration>
 			</plugin>
 			<plugin>
